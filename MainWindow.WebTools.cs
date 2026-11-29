@@ -172,6 +172,9 @@ public partial class MainWindow
             case "settings-get": SettingsGet(op); break;
             case "setting-set": SettingSet(op, Str(a, "key"), Bool(a, "value")); break;
 
+            /* ---------------- 版本 / 更新 ---------------- */
+            case "update-check": await UpdateCheckAsync(op); break;
+
             default:
                 ToolReply(op, false, "未知操作：" + op);
                 break;
@@ -1573,6 +1576,31 @@ public partial class MainWindow
             dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NEXLauncher"),
             configFile = "settings.json"
         });
+
+    /// <summary>设置页「检查更新」：对比远端 manifest 与当前程序集版本，返回是否最新。</summary>
+    private async Task UpdateCheckAsync(string op)
+    {
+        try
+        {
+            var info = string.IsNullOrWhiteSpace(_settings.UpdateManifestUrl)
+                ? null
+                : await _updateService.CheckForUpdateAsync(_settings.UpdateManifestUrl);
+            if (info == null)
+            {
+                ToolReply(op, true, $"已是最新版本 v{AppInfo.Version}",
+                    new { current = AppInfo.Version, latest = AppInfo.Version, upToDate = true, notes = "" });
+            }
+            else
+            {
+                ToolReply(op, true, $"发现新版本 v{info.Version}（当前 v{AppInfo.Version}）",
+                    new { current = AppInfo.Version, latest = info.Version, upToDate = false, notes = info.Notes ?? "" });
+            }
+        }
+        catch (Exception ex)
+        {
+            ToolReply(op, false, "检查更新失败：" + ex.Message);
+        }
+    }
 
     private void SettingSet(string op, string key, bool value)
     {

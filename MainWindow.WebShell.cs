@@ -971,37 +971,46 @@ public partial class MainWindow
             Services.DownloadManagerService.Instance.Complete(dlItem);
             PostJson(new { type = "download-ok", msg = $"「{title}」{picked.VersionNumber} 已下载到 {sub}\\" + file.FileName });
 
-            // 用户在弹窗里选择了「下载前置」：把必需前置一并下载到同一目录（按目标游戏版本挑前置）
-            if (withDeps)
+            // 自动补充前置 mod（PCL2/HMCL 同款机制）：安装模组时必需依赖总是自动下载，
+            // 含前置的前置（递归去重），已装过的前置自动跳过；资源包/光影/数据包没有前置概念。
+            if (sub == "mods")
             {
                 try
                 {
-                    var deps = await svc.GetRequiredDependenciesAsync(projectId, picked.Id, targetGame, targetLoader);
+                    var deps = await svc.CollectDependenciesAsync(projectId, picked.Id, targetGame, targetLoader);
+                    var added = new List<string>();
                     foreach (var dep in deps)
                     {
+                        var depDest = Path.Combine(dir, dep.FileName);
+                        if (File.Exists(depDest)) continue;   // 前置已在 mods 目录，不重复下载
                         var depItem = Services.DownloadManagerService.Instance.Add(
                             $"前置 · {dep.Title}", Services.DownloadKind.Mod);
                         depItem.Status = Services.DownloadStatus.Downloading;
                         try
                         {
-                            var depDest = Path.Combine(dir, dep.FileName);
                             await svc.DownloadFileAsync(dep.Url, depDest, new Progress<(long Received, long Total)>(p =>
                             {
                                 if (p.Total > 0) depItem.Progress = (double)p.Received / p.Total;
                             }));
                             Services.DownloadManagerService.Instance.Complete(depItem);
+                            added.Add(dep.Title);
                         }
                         catch (Exception dex)
                         {
                             Services.DownloadManagerService.Instance.Fail(depItem, dex.Message);
                         }
                     }
-                    if (deps.Count > 0)
-                        PostJson(new { type = "download-ok", msg = $"已下载 {deps.Count} 个前置依赖" });
+                    if (added.Count > 0)
+                        PostJson(new
+                        {
+                            type = "download-ok",
+                            msg = $"已自动补充前置 mod {added.Count} 个：" +
+                                  string.Join("、", added.Take(6)) + (added.Count > 6 ? " 等" : "")
+                        });
                 }
                 catch (Exception ex)
                 {
-                    PostJson(new { type = "toast", msg = $"前置下载失败：{ex.Message}" });
+                    PostJson(new { type = "toast", msg = $"前置自动补齐失败：{ex.Message}" });
                 }
             }
         }
@@ -1087,14 +1096,17 @@ public partial class MainWindow
         _session ??= MinecraftService.CreateOfflineSession(_settings.QuickOfflineName);
 
         PostJson(new { type = "launch-begin", version });
+        ToolLog("launch-begin ver=" + version);
 
         try
         {
             await _minecraftService.StartGameAsync(version, _session, _settings);
+            ToolLog("launch-ok ver=" + version);
             PostJson(new { type = "launch-ok", version });
         }
         catch (Exception ex)
         {
+            ToolLog("launch-fail ver=" + version + " " + ex.GetType().Name + ": " + ex.Message);
             PostJson(new { type = "launch-fail", msg = ex.Message });
         }
     }
@@ -1279,7 +1291,8 @@ public partial class MainWindow
                 }
             },
             security = BuildSecurityState(),
-            gameDir = _gameDirectory
+            gameDir = _gameDirectory,
+            version = AppInfo.Version
         });
     }
 

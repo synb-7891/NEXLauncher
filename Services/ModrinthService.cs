@@ -127,6 +127,63 @@ public sealed class ModrinthService
         return result;
     }
 
+    /// <summary>
+    /// 自动补充前置 mod：从根 mod 开始广度优先递归收集全部「必需」依赖
+    /// （前置的前置也会跟上），同一项目只处理一次防循环；前置版本被 pin 死时
+    /// 优先用 pin 的版本，否则按目标游戏版本 + 加载器挑最新兼容版。
+    /// </summary>
+    public async Task<List<ModrinthDepInfo>> CollectDependenciesAsync(string projectId,
+        string? versionId = null, string? gameVersion = null, string? loader = null,
+        CancellationToken cancellationToken = default)
+    {
+        var result = new List<ModrinthDepInfo>();
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { projectId };
+        var queue = new Queue<(string ProjectId, string? VersionId)>();
+        queue.Enqueue((projectId, versionId));
+
+        while (queue.Count > 0)
+        {
+            var (pid, vid) = queue.Dequeue();
+            ModrinthVersion? picked;
+            try { picked = await GetVersionAsync(pid, vid, cancellationToken); }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested) { continue; }
+            if (picked == null) continue;
+
+            foreach (var dep in picked.Dependencies
+                         .Where(d => d.DependencyType == "required" && !string.IsNullOrEmpty(d.ProjectId)))
+            {
+                if (!visited.Add(dep.ProjectId)) continue;   // 已处理过 / 环
+                try
+                {
+                    var proj = await GetProjectAsync(dep.ProjectId, cancellationToken);
+
+                    (string Url, string FileName)? dl = null;
+                    if (!string.IsNullOrWhiteSpace(dep.VersionId))
+                    {
+                        var pinned = await GetVersionAsync(dep.ProjectId, dep.VersionId, cancellationToken);
+                        var pf = pinned?.PrimaryFile ?? pinned?.Files.FirstOrDefault();
+                        if (pf != null) dl = (pf.Url, pf.FileName);
+                    }
+                    dl ??= await PickDownloadAsync(dep.ProjectId, gameVersion, loader, cancellationToken)
+                           ?? await GetLatestDownloadAsync(dep.ProjectId, cancellationToken);
+                    if (dl == null) continue;
+
+                    result.Add(new ModrinthDepInfo
+                    {
+                        ProjectId = dep.ProjectId,
+                        Title = proj?.Title ?? dep.ProjectId,
+                        IconUrl = proj?.IconUrl ?? "",
+                        Url = dl.Value.Url,
+                        FileName = dl.Value.FileName
+                    });
+                    queue.Enqueue((dep.ProjectId, null));    // 继续追前置的前置
+                }
+                catch (Exception) when (!cancellationToken.IsCancellationRequested) { }
+            }
+        }
+        return result;
+    }
+
     /// <summary>在项目里挑一个「匹配目标游戏版本 + 加载器」的最新文件；没有完全匹配就退回该加载器最新。</summary>
     private async Task<(string Url, string FileName)?> PickDownloadAsync(string projectId,
         string? gameVersion, string? loader, CancellationToken cancellationToken)

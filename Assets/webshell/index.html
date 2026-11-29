@@ -767,7 +767,7 @@ html,body{overscroll-behavior:none}
   <aside class="rail">
     <div class="logo">
       <div class="logo-mark">N</div>
-      <div><b>NEX Launcher</b><span id="app-ver">v4.0.10 · 完整版</span></div>
+      <div><b>NEX Launcher</b><span id="app-ver">v4.0.13 · 完整版</span></div>
     </div>
     <div class="nav-group">游戏</div>
     <div class="nav-item on" data-page="home">
@@ -843,7 +843,7 @@ html,body{overscroll-behavior:none}
 
           <div class="widget w-news" data-id="news" data-order="4">
             <span class="drag-dot">✥</span>
-            <h3><span class="dot"></span><span id="announce-title">公告 · NEX 4.0.10</span></h3>
+            <h3><span class="dot"></span><span id="announce-title">公告 · NEX 4.0.13</span></h3>
             <div id="newsList"><div class="news-item"><span class="t">—</span>正在读取 GitHub 更新日志…</div></div>
           </div>
 
@@ -1316,6 +1316,12 @@ html,body{overscroll-behavior:none}
             <div class="set-row"><div class="lbl">背景图片<span>应用到全部页面</span></div><div class="bg-chips" id="bgChips"></div></div>
             <div class="set-row"><div class="lbl">背景遮罩浓度<span id="maskVal">35%</span></div><input type="range" min="0" max="80" step="5" value="35" id="maskRange"></div>
             <div class="set-row"><div class="lbl">背景模糊<span>毛玻璃质感</span></div><div class="switch" id="swBlur"></div></div>
+          </div>
+          <div class="panel">
+            <h2>版本与更新</h2>
+            <div class="set-row"><div class="lbl">当前版本<span id="updCur">v—</span></div><span id="updTag" style="font-size:12px;padding:4px 10px;border-radius:999px;background:var(--surface-alt);color:var(--muted)">检测中…</span></div>
+            <div class="set-row"><div class="lbl">最新版本<span id="updLatest">v—</span></div><button class="contact-btn" id="btnUpdateCheck">检查更新</button></div>
+            <div class="contact-tip" id="updTip">启动器每次启动后会自动检查并下载新版本，关闭启动器时自动安装，无需手动操作。</div>
           </div>
           <div class="panel">
             <h2>联系我们</h2>
@@ -2205,6 +2211,12 @@ function applyState(s){
   if(foot) foot.innerHTML = `NEX Launcher<br>第三方 Minecraft 启动器<br>${esc((s.theme&&s.theme.name)||"深蓝")}主题 · 账号 ${esc(acc.name||"—")}`;
 
   /* ---- 版本 ---- */
+  if(s.version){
+    const av = document.getElementById("app-ver");
+    if(av) av.textContent = "v"+s.version+" · 完整版";
+    const uc = document.getElementById("updCur");
+    if(uc) uc.textContent = "v"+s.version;
+  }
   if(s.selected){
     const v = (s.versions||[]).find(x=>x.id===s.selected);
     document.querySelectorAll(".ver-chip b").forEach(b=>b.textContent=s.selected);
@@ -2711,6 +2723,7 @@ if(NEX_APP){
       case "loader-info": onLoaderInfo(m); break;
       case "download-ok": toast(m.msg || "下载完成"); break;
       case "download-fail": toast(m.msg || "下载失败", "info"); break;
+      case "update-found": onUpdateFound(m); break;
     }
   });
   /* 首帧真正绘制完成后才通知宿主显示窗口（杜绝黑屏/白屏闪现） */
@@ -3094,6 +3107,61 @@ if(NEX_APP){
         if (v[sw.dataset.setting] != null) sw.classList.toggle("on", !!v[sw.dataset.setting]);
       });
     } catch (e) { }
+    checkUpdate(false);
+  }
+
+  /* ---------------- 版本检测 / 更新提醒 ---------------- */
+  async function checkUpdate(manual) {
+    const tag = document.getElementById("updTag");
+    const btn = document.getElementById("btnUpdateCheck");
+    if (manual && btn) { btn.disabled = true; btn.textContent = "检查中…"; }
+    try {
+      const r = await nexTool("update-check", {});
+      const cur = document.getElementById("updCur");
+      const lat = document.getElementById("updLatest");
+      if (cur && r.current) cur.textContent = "v" + r.current;
+      if (lat) lat.textContent = "v" + (r.latest || r.current);
+      if (tag) {
+        if (r.upToDate) {
+          tag.textContent = "已是最新";
+          tag.style.background = "rgba(46,160,67,.15)";
+          tag.style.color = "#2ea043";
+        } else {
+          tag.textContent = "可更新到 v" + r.latest;
+          tag.style.background = "rgba(210,153,34,.18)";
+          tag.style.color = "#d29922";
+        }
+      }
+      if (manual) toast(r.upToDate ? `当前已是最新版本 v${r.current}` : `发现新版本 v${r.latest}，关闭启动器后自动安装`);
+    } catch (e) {
+      if (tag) { tag.textContent = "检测失败"; }
+      if (manual) toast("检查更新失败：" + e.message, "info");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "检查更新"; }
+    }
+  }
+  const updBtn = document.getElementById("btnUpdateCheck");
+  if (updBtn) updBtn.onclick = () => checkUpdate(true);
+
+  /* 后台发现新版本并下载完成：弹醒目横幅提醒 */
+  function onUpdateFound(m) {
+    const t = document.getElementById("toast");
+    const msg = document.getElementById("toastMsg");
+    if (t && msg) {
+      msg.textContent = `🚀 发现新版本 v${m.version}（当前 v${m.current}）已自动下载完成，关闭启动器后将自动安装新版`;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 10000);
+    }
+    /* 同步设置页的版本卡 */
+    const lat = document.getElementById("updLatest");
+    if (lat && m.version) lat.textContent = "v" + m.version;
+    const tag = document.getElementById("updTag");
+    if (tag) {
+      tag.textContent = "可更新到 v" + m.version;
+      tag.style.background = "rgba(210,153,34,.18)";
+      tag.style.color = "#d29922";
+    }
   }
   document.addEventListener("click", async ev => {
     const sw = ev.target.closest("[data-setting]");

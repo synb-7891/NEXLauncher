@@ -5490,6 +5490,15 @@ public partial class MainWindow : Window
             // 静默下载 → 收进待安装目录，等关闭时静默覆盖
             var zip = await _updateService.DownloadAsync(info, null);
             UpdateService.StagePending(info, zip);
+
+            // 更新提醒：让新版界面弹一条醒目通知（不打断操作，点确认即消失）
+            PostJson(new
+            {
+                type = "update-found",
+                version = info.Version,
+                current = AppInfo.Version,
+                notes = info.Notes ?? ""
+            });
         }
         catch { /* 后台更新失败不打扰用户，下次启动自动重试 */ }
     }
