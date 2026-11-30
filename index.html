@@ -520,16 +520,16 @@ footer{border-top:1px solid var(--border);padding:46px 0 34px;background:rgba(25
           </a>
         </div>
         <div class="dl-card">
-          <h3>公共版 v3.9.8</h3>
-          <p class="desc">与完整版功能一致，适合分发给朋友、群友或用于整合包内置。</p>
+          <h3>NEX 加速器 v5.0</h3>
+          <p class="desc">自建节点加速，降低联机延迟。需要独立下载，与启动器分开安装。</p>
           <div class="spec">
-            <span>大小 <b>68.4 MB</b></span>
+            <span>大小 <b>58.3 MB</b></span>
             <span>系统 <b>Windows 10/11 x64</b></span>
-            <span>部署 <b>免安装</b></span>
+            <span>部署 <b>独立组件</b></span>
           </div>
-          <a class="btn-dl alt" href="https://github.com/synb-7891/NEXLauncher/releases/download/v3.9.8/NEXLauncher-3.9.8-public.zip">
+          <a class="btn-dl alt" href="https://github.com/synb-7891/NEXLauncher/releases/download/booster-v5.0/NEX-Booster-v5.0-win-x64.zip">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
-            下载公共版
+            下载 NEX 加速器
           </a>
         </div>
       </div>
@@ -539,7 +539,7 @@ footer{border-top:1px solid var(--border);padding:46px 0 34px;background:rgba(25
         <div class="stat-summary">
           <div class="stat-box"><div class="num" id="stat-total">—</div><div class="lab">总下载次数（全部版本）</div></div>
           <div class="stat-box"><div class="num" id="stat-latest">—</div><div class="lab">完整版 v4.0.13 下载</div></div>
-          <div class="stat-box"><div class="num" id="stat-public">—</div><div class="lab">公共版 v3.9.8 下载</div></div>
+          <div class="stat-box"><div class="num" id="stat-public">—</div><div class="lab">NEX 加速器 v5.0 下载</div></div>
           <div class="stat-box"><div class="num" id="stat-mobile">—</div><div class="lab">手机端下载（不支持安装）</div></div>
         </div>
         <table class="stat-table" id="stat-table" style="display:none">
@@ -738,7 +738,7 @@ footer{border-top:1px solid var(--border);padding:46px 0 34px;background:rgba(25
         total += a.download_count;
         rows.push({ tag: r.tag_name, name: a.name, size: a.size, count: a.download_count });
         if (a.name.indexOf('4.0.13') >= 0) latest += a.download_count;
-        if (a.name.indexOf('3.9.8') >= 0) pub += a.download_count;
+        if (a.name.indexOf('Booster') >= 0) pub += a.download_count;
       });
     });
     document.getElementById('stat-total').textContent = fmt(total);
