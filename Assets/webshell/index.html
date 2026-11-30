@@ -346,6 +346,11 @@ body.is-mobile{overflow:hidden}
 .ver-item .ver-del:hover{background:#e5484d;color:#fff;opacity:1}
 .ver-item .ver-del.arm{background:#e5484d;color:#fff;font-weight:600}
 .ver-item .ver-del + .now{margin-left:0}
+/* 已安装版本「＋加载器」：为同一 MC 版本追加安装 Fabric/Forge 等其它加载器变体 */
+.ver-item .cat-add-ld{font-size:11px;color:var(--accent);cursor:pointer;
+  border:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);padding:4px 11px;border-radius:20px;transition:all .15s;white-space:nowrap}
+.ver-item .cat-add-ld:hover{background:color-mix(in srgb,var(--accent) 14%,transparent);border-style:solid}
+.ver-item .cat-add-ld + .now{margin-left:0}
 
 /* 设置页 */
 .theme-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:11px}
@@ -2220,15 +2225,30 @@ function applyState(s){
   TITLES.versions[1] = `已安装 ${(s.versions||[]).length} 个版本`;
   /* 版本列表变化（安装完成 / 删除版本后 PushState）时同步重渲染已安装列表 */
   if (typeof renderVersions === "function" && document.getElementById("verList")) renderVersions();
-  /* 官方目录里的「已安装」标记同步刷新（删除后目录里不该再显示已安装） */
-  if (NEX_CATALOG && typeof renderCatalog === "function"){
-    const localSet = new Set((s.versions||[]).map(x=>x.id));
+  /* 官方目录里的「已安装」标记同步刷新（删除后目录里不该再显示已安装）。
+     注意：这里只同步 installed 标记；「当前版本」高亮走下面的局部更新，不整表重绘，避免闪卡。 */
+  if (NEX_CATALOG){
+    /* 用主版本号匹配：装了 fabric-loader-0.18.4-1.21.11 也算 1.21.11 已安装 */
+    const localSet = new Set((s.versions||[]).map(x=>mcOf(x.id)).filter(Boolean));
     let catChanged = false;
     NEX_CATALOG.forEach(v=>{
       const now = localSet.has(v.id);
       if (!!v.installed !== now){ v.installed = now; catChanged = true; }
     });
-    if (catChanged && document.getElementById("catList")) renderCatalog();
+    if (catChanged && document.getElementById("catList") && typeof renderCatalog === "function") renderCatalog();
+    else if (s.selected && document.getElementById("catList")){
+      /* 局部刷新目录高亮：仅当数据模型仍在页面上时才操作，且不动 innerHTML */
+      document.querySelectorAll("[data-catver] .now").forEach(n=>{
+        const row = n.closest("[data-catver]");
+        if(!row) return;
+        const yes = row.getAttribute("data-catver")===s.selected;
+        const inst = !!n.textContent && (n.textContent==="当前版本"||n.textContent==="选择"||n.textContent==="下载");
+        if(inst){
+          n.style.background = yes?"":"transparent";
+          n.style.color = yes?"":"var(--muted)";
+        }
+      });
+    }
   }
 
   /* ---- 内存 ---- */
@@ -2414,6 +2434,15 @@ let NEX_CATALOG = null;           // null=未加载
 let NEX_INSTALLING = null;        // 正在安装的版本 id
 let catFilter = "全部", catKw = "", catShown = 25;
 
+/* 从带加载器的版本 ID 里提取纯 MC 版本号，和官方目录 id 对齐：
+   1.21.11 / fabric-loader-0.18.4-1.21.11 / 1.20.1-forge-47.2.0 → 1.21.11 / 1.21.11 / 1.20.1 */
+function mcOf(id){
+  const s = String(id||"");
+  const m = s.match(/\d+\.\d+(?:\.\d+)?/g) || [];
+  if(!m.length) return "";
+  return /^\d/.test(s.trim()) ? m[0] : m[m.length-1];
+}
+
 function onCatalog(m){
   NEX_CATALOG = m.items || [];
   NEX_INSTALLING = m.installing || null;
@@ -2440,6 +2469,7 @@ function renderCatalog(){
   box.innerHTML = slice.length ? slice.map(v=>{
     const busy = NEX_INSTALLING === v.id;
     const on = v.id === sel;
+    /* 已安装版本：主体点击=选择当前版本；额外的「＋加载器」按钮=为同一 MC 版本再装一个加载器变体 */
     return `<div class="ver-item" data-catver="${esc(v.id)}" style="cursor:pointer">
       ${verIcon()}
       <div>
@@ -2447,18 +2477,36 @@ function renderCatalog(){
         <div class="meta">${esc(v.category||"原版")} · ${esc(v.date||"")}${v.installed?" · 已安装":""}</div>
         ${busy?'<div class="dl-bar"><i id="dlbar-'+esc(v.id)+'"></i></div>':""}
       </div>
+      ${v.installed&&!busy?`<span class="cat-add-ld" data-addld="${esc(v.id)}" title="为 ${esc(v.id)} 安装其它加载器（Fabric/Forge 等）">＋加载器</span>`:""}
       <span class="now" style="${(on&&!busy)?"":"background:transparent;color:var(--muted)"}">${busy?"安装中":v.installed?(on?"当前版本":"选择"):"下载"}</span>
     </div>`;
   }).join("") : '<div class="meta" style="padding:8px 2px">没有匹配的版本。</div>';
+  /* 「＋加载器」按钮：独立于行的选择逻辑，避免已安装版本被锁死而无法再下载别的加载器 */
+  box.querySelectorAll("[data-addld]").forEach(el=>{
+    el.onclick = (ev)=>{
+      ev.stopPropagation();
+      const id = el.getAttribute("data-addld");
+      if(NEX_INSTALLING){ toast(`正在安装 ${NEX_INSTALLING}，请等待完成`); return; }
+      openLoaderDialog(id);   /* 同一 MC 版本可反复打开，装 Fabric/Forge 等多个变体 */
+    };
+  });
   box.querySelectorAll("[data-catver]").forEach(el=>{
-    el.onclick = ()=>{
+    el.onclick = (ev)=>{
+      if(ev.target && ev.target.closest && ev.target.closest("[data-addld]")) return; /* 让 ＋加载器 按钮独占 */
       const id = el.getAttribute("data-catver");
       const v = (NEX_CATALOG||[]).find(x=>x.id===id);
       if(!v) return;
       if(v.installed){
+        /* 只切「当前版本」高亮，不整表重绘 → 消除闪卡；后端 PushState 会同步一次状态 */
         NEX_STATE.selected = id;
         if(NEX_APP) nexPost({cmd:"action", action:"select-version", id});
-        renderVersions(); renderCatalog();
+        box.querySelectorAll("[data-catver] .now").forEach(n=>{
+          const row = n.closest("[data-catver]");
+          const yes = row && row.getAttribute("data-catver")===id;
+          n.style.background = yes?"":"transparent";
+          n.style.color = yes?"":"var(--muted)";
+          if(n.textContent==="当前版本"||n.textContent==="选择") n.textContent = yes?"当前版本":"选择";
+        });
         toast(`已选择版本：${id}`);
       }else{
         if(NEX_INSTALLING){ toast(`正在安装 ${NEX_INSTALLING}，请等待完成`); return; }
