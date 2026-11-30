@@ -767,7 +767,7 @@ html,body{overscroll-behavior:none}
   <aside class="rail">
     <div class="logo">
       <div class="logo-mark">N</div>
-      <div><b>NEX Launcher</b><span id="app-ver">v4.0.13 · 完整版</span></div>
+      <div><b>NEX Launcher</b><span id="app-ver">v4.0.14 · 完整版</span></div>
     </div>
     <div class="nav-group">游戏</div>
     <div class="nav-item on" data-page="home">
@@ -843,7 +843,7 @@ html,body{overscroll-behavior:none}
 
           <div class="widget w-news" data-id="news" data-order="4">
             <span class="drag-dot">✥</span>
-            <h3><span class="dot"></span><span id="announce-title">公告 · NEX 4.0.13</span></h3>
+            <h3><span class="dot"></span><span id="announce-title">公告 · NEX 4.0.14</span></h3>
             <div id="newsList"><div class="news-item"><span class="t">—</span>正在读取 GitHub 更新日志…</div></div>
           </div>
 
@@ -1003,7 +1003,6 @@ html,body{overscroll-behavior:none}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
               <input id="resQ" placeholder="搜索模组、整合包、光影…（如： sodium / 工业时代）" />
             </div>
-            <div class="seg" id="resSrc"><b class="on" data-s="modrinth">Modrinth</b><b data-s="curseforge">CurseForge</b></div>
           </div>
           <div class="res-filters">
             <span class="chip on" data-t="mod">模组</span><span class="chip" data-t="modpack">整合包</span>
@@ -1920,10 +1919,6 @@ function openExternal(url){
   else window.open(url, "_blank");
 }
 document.getElementById("resModal").addEventListener("click", e=>{ if(e.target.id==="resModal") closeResModal(); });
-document.querySelectorAll("#resSrc b").forEach(b=>b.onclick = ()=>{
-  if (b.dataset.s !== "modrinth"){ toast("CurseForge 镜像接入中，先逛 Modrinth 全量资源"); return; }
-  document.querySelectorAll("#resSrc b").forEach(x=>x.classList.toggle("on", x===b));
-});
 document.querySelectorAll(".res-filters .chip[data-t]").forEach(c=>c.onclick = ()=>{
   resState.type = c.dataset.t;
   document.querySelectorAll(".res-filters .chip[data-t]").forEach(x=>x.classList.toggle("on", x===c));

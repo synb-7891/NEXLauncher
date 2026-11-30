@@ -1,6 +1,6 @@
 {
-  "version": "4.0.13",
-  "url": "https://github.com/synb-7891/NEXLauncher/releases/download/v4.0.13/NEXLauncher-4.0.13-update.zip",
-  "notes": "v4.0.13：前置 mod 自动补齐 + 更新提醒 + 版本检测。\n- 安装任意模组时，必需前置自动识别并下载（含前置的前置，递归去重），已装过的自动跳过\n- 发现新版本并下载完成后，界面弹出更新提醒横幅\n- 设置页新增「版本与更新」：当前/最新版本对比 + 手动检查更新按钮\n- 侧栏版本号改为动态显示，修复显示旧版本号的问题",
+  "version": "4.0.14",
+  "url": "https://github.com/synb-7891/NEXLauncher/releases/download/v4.0.14/NEXLauncher-4.0.14-update.zip",
+  "notes": "v4.0.14：移除模组资源页无效的 CurseForge 切换入口。\n- 该镜像从未真正接入，点击只弹「接入中」提示，现已删除\n- 资源搜索统一走 Modrinth 全量资源，界面更简洁",
   "publishedAt": "2026-11-30"
 }
