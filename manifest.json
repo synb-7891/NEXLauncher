@@ -1,6 +1,6 @@
 {
-  "version": "4.0.14",
-  "url": "https://github.com/synb-7891/NEXLauncher/releases/download/v4.0.14/NEXLauncher-4.0.14-update.zip",
-  "notes": "v4.0.14：移除模组资源页无效的 CurseForge 切换入口。\n- 该镜像从未真正接入，点击只弹「接入中」提示，现已删除\n- 资源搜索统一走 Modrinth 全量资源，界面更简洁",
+  "version": "4.0.15",
+  "url": "https://github.com/synb-7891/NEXLauncher/releases/download/v4.0.15/NEXLauncher-4.0.15-update.zip",
+  "notes": "v4.0.15：同一版本可安装多个模组加载器 + 修复选择版本闪卡。\n- 已安装版本新增「＋加载器」按钮，可为同一 MC 版本继续安装 Fabric/Forge 等其它加载器\n- 选择版本不再整表重绘，消除点击后的闪烁卡顿\n- 已安装标记按主版本号匹配，装了加载器变体也能正确识别",
   "publishedAt": "2026-11-30"
 }
