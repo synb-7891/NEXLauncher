@@ -1,6 +1,6 @@
 {
-  "version": "4.0.15",
-  "url": "https://github.com/synb-7891/NEXLauncher/releases/download/v4.0.15/NEXLauncher-4.0.15-update.zip",
-  "notes": "v4.0.15：同一版本可安装多个模组加载器 + 修复选择版本闪卡。\n- 已安装版本新增「＋加载器」按钮，可为同一 MC 版本继续安装 Fabric/Forge 等其它加载器\n- 选择版本不再整表重绘，消除点击后的闪烁卡顿\n- 已安装标记按主版本号匹配，装了加载器变体也能正确识别",
-  "publishedAt": "2026-11-30"
+  "version": "4.0.16",
+  "url": "https://github.com/synb-7891/NEXLauncher/releases/download/v4.0.16/NEXLauncher-4.0.16-update.zip",
+  "notes": "v4.0.16：下载版本页对齐 PCL2 + NEX 皮肤资源包 + 游戏目录自动选最佳硬盘。\n- 每个版本常驻「下载」按钮，装过的版本仍可重新下载、换加载器\n- 进世界即可见 NEX 图标的皮肤资源包，皮肤站/皮肤库的皮肤自动显示到客户端与服务器\n- 游戏文件自动安装到除 C 盘外剩余空间最多的硬盘，设置里可自定义目录",
+  "publishedAt": "2026-12-01"
 }
