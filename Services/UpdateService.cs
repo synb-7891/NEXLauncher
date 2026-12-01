@@ -71,6 +71,10 @@ public sealed class UpdateService
     /// </summary>
     public async Task<UpdateInfo?> CheckForUpdateAsync(string manifestUrl, CancellationToken ct = default)
     {
+        /* 配置里曾出现 URL 被换行截断（".../m\nmanifest.json"）导致检测永远失败。
+           这里统一去掉所有空白字符，避免同类问题再次发生。 */
+        if (!string.IsNullOrWhiteSpace(manifestUrl))
+            manifestUrl = new string(manifestUrl.Where(c => !char.IsWhiteSpace(c)).ToArray());
         if (string.IsNullOrWhiteSpace(manifestUrl)) return null;
 
         string? json = null;
