@@ -157,6 +157,11 @@ public partial class MainWindow
             case "news": await NewsAsync(op); break;
             case "dock": await DockAsync(op); break;
 
+            /* ---------------- 游戏目录 ---------------- */
+            case "gamedir-info": GameDirInfo(op); break;
+            case "gamedir-pick": await GameDirPickAsync(op); break;
+            case "gamedir-reset": GameDirReset(op); break;
+
             /* ---------------- 安全 ---------------- */
             case "quarantine-list": QuarantineList(op); break;
             case "quarantine-restore": QuarantineRestore(op, Str(a, "quarantined")); break;
@@ -174,6 +179,7 @@ public partial class MainWindow
 
             /* ---------------- 版本 / 更新 ---------------- */
             case "update-check": await UpdateCheckAsync(op); break;
+            case "update-apply": await UpdateApplyAsync(op); break;
 
             default:
                 ToolReply(op, false, "未知操作：" + op);
@@ -459,6 +465,54 @@ public partial class MainWindow
             _ => _gameDirectory
         };
         OpenFolderPath(op, target);
+    }
+
+    // ------------------------------------------------------------------ 游戏目录
+
+    /// <summary>游戏目录信息：当前目录、是否自定义、自动选择的最佳非 C 盘目录。</summary>
+    private void GameDirInfo(string op)
+    {
+        var best = GameDirectoryResolver.BestDriveDirectory();
+        ToolReply(op, true, "", new
+        {
+            current = _gameDirectory,
+            isCustom = !string.IsNullOrWhiteSpace(_settings.GameDirectoryOverride),
+            bestDrive = best ?? ""
+        });
+    }
+
+    /// <summary>用户自定义游戏目录（弹文件夹选择框）。需要重启启动器后完全生效。</summary>
+    private async Task GameDirPickAsync(string op)
+    {
+        string? dir = null;
+        Dispatcher.Invoke(() =>
+        {
+            var dlg = new Microsoft.Win32.OpenFolderDialog
+            {
+                Title = "选择游戏目录（.minecraft 的位置）",
+                InitialDirectory = _gameDirectory
+            };
+            if (dlg.ShowDialog(this) == true) dir = dlg.FolderName;
+        });
+        if (string.IsNullOrWhiteSpace(dir)) { ToolReply(op, false, "已取消"); return; }
+        try
+        {
+            Directory.CreateDirectory(dir!);
+            _settings.GameDirectoryOverride = dir!;
+            _settings.Save();
+            ToolReply(op, true, $"游戏目录已设置为 {dir}。重启启动器后完全生效（版本、存档、模组都会使用新目录）。",
+                new { current = dir });
+        }
+        catch (Exception ex) { ToolReply(op, false, "设置失败：" + ex.Message); }
+    }
+
+    /// <summary>恢复自动选择的游戏目录（清除自定义）。需要重启生效。</summary>
+    private void GameDirReset(string op)
+    {
+        _settings.GameDirectoryOverride = "";
+        _settings.Save();
+        var best = GameDirectoryResolver.BestDriveDirectory() ?? GameDirectoryResolver.LegacyDirectory;
+        ToolReply(op, true, $"已恢复自动选择：{best}。重启启动器后生效。", new { current = best });
     }
 
     private void OpenFolderPath(string op, string path)
@@ -1087,6 +1141,20 @@ public partial class MainWindow
             // 装 CustomSkinLoader 强制用本地皮肤（对服务器也生效）
             var cslMsg = await SetupCustomSkinLoaderAsync(name, path);
 
+            // NEX 皮肤资源包（PCL2 式）：立即生成 NEX.zip 并启用，进世界在资源包列表里可见 NEX 图标
+            var packMsg = "";
+            try
+            {
+                Services.SkinResourcePackService.WritePack(_gameDirectory, path);
+                Services.SkinResourcePackService.EnableInOptions(System.IO.Path.Combine(_gameDirectory, "options.txt"));
+                var curVer = CurrentVersionId();
+                if (!string.IsNullOrWhiteSpace(curVer))
+                    Services.SkinResourcePackService.EnableInOptions(
+                        System.IO.Path.Combine(_gameDirectory, "versions", curVer, "options.txt"));
+                packMsg = "；已生成 NEX 皮肤资源包并自动启用";
+            }
+            catch { }
+
             var pub = PublicSkinUrlOf(url);
             // 说清楚「别人能不能看到」：外服以服务器皮肤系统为准，本地只保证自己可见
             var scope = pub != null
@@ -1097,7 +1165,7 @@ public partial class MainWindow
 
             ToolReply(op, ok,
                 ok
-                    ? $"皮肤已应用（{name}）{scope}；游戏内立即生效：Esc → 保存并退出 → 再进存档或服务器（不用重启游戏）" + cslMsg
+                    ? $"皮肤已应用（{name}）{scope}；游戏内立即生效：Esc → 保存并退出 → 再进存档或服务器（不用重启游戏）" + cslMsg + packMsg
                     : "已下载到本地，但应用失败：请确认皮肤是 64x64 或 64x32 的 PNG",
                 new { path, publicUrl = pub, lan = LocalSkinServer.Instance.LanUrl });
         }
@@ -1147,6 +1215,17 @@ public partial class MainWindow
             _settings.OfflineSkinPublicUrl = "";
             _settings.Save();
             var cslMsg = await SetupCustomSkinLoaderAsync(name, file);
+            try
+            {
+                Services.SkinResourcePackService.WritePack(_gameDirectory, file);
+                Services.SkinResourcePackService.EnableInOptions(System.IO.Path.Combine(_gameDirectory, "options.txt"));
+                var curVer = CurrentVersionId();
+                if (!string.IsNullOrWhiteSpace(curVer))
+                    Services.SkinResourcePackService.EnableInOptions(
+                        System.IO.Path.Combine(_gameDirectory, "versions", curVer, "options.txt"));
+                cslMsg += "；已生成 NEX 皮肤资源包并自动启用";
+            }
+            catch { }
             ToolReply(op, ok, ok ? $"本地皮肤已应用；游戏内立即生效：Esc → 保存并退出 → 再进存档（不用重启游戏）{cslMsg}" : "应用失败：皮肤必须是 64x64 或 64x32 的 PNG", new { path = file });
         }
         catch (Exception ex) { ToolReply(op, false, "应用失败：" + ex.Message); }
@@ -1577,7 +1656,11 @@ public partial class MainWindow
             configFile = "settings.json"
         });
 
-    /// <summary>设置页「检查更新」：对比远端 manifest 与当前程序集版本，返回是否最新。</summary>
+    /// <summary>
+    /// 设置页「检查更新」：对比远端 manifest 与当前程序集版本。
+    /// 关键修复：发现新版后不再只提示，而是立刻后台静默下载并收进待安装包，
+    /// 这样用户无论手动更新还是关闭启动器，都有包可装（以前只提示不下载 → 退出时无包可装）。
+    /// </summary>
     private async Task UpdateCheckAsync(string op)
     {
         try
@@ -1588,17 +1671,64 @@ public partial class MainWindow
             if (info == null)
             {
                 ToolReply(op, true, $"已是最新版本 v{AppInfo.Version}",
-                    new { current = AppInfo.Version, latest = AppInfo.Version, upToDate = true, notes = "" });
+                    new { current = AppInfo.Version, latest = AppInfo.Version, upToDate = true, downloaded = false, notes = "" });
+                return;
             }
-            else
+
+            /* 发现新版 → 立即静默下载待安装包（失败不影响检测结果显示） */
+            var downloaded = false;
+            if (UpdateService.CanWriteAppDir())
             {
-                ToolReply(op, true, $"发现新版本 v{info.Version}（当前 v{AppInfo.Version}）",
-                    new { current = AppInfo.Version, latest = info.Version, upToDate = false, notes = info.Notes ?? "" });
+                try
+                {
+                    var pending = UpdateService.ReadPending();
+                    if (pending == null || !string.Equals(pending.Version, info.Version, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var zip = await _updateService.DownloadAsync(info, null);
+                        UpdateService.StagePending(info, zip);
+                    }
+                    downloaded = true;
+                }
+                catch (Exception dlEx) { ToolLog("update-check download failed: " + dlEx.Message); }
             }
+
+            ToolReply(op, true, $"发现新版本 v{info.Version}（当前 v{AppInfo.Version}）",
+                new { current = AppInfo.Version, latest = info.Version, upToDate = false, downloaded, notes = info.Notes ?? "" });
         }
         catch (Exception ex)
         {
             ToolReply(op, false, "检查更新失败：" + ex.Message);
+        }
+    }
+
+    /// <summary>设置页「立即更新」：下载新版本（若尚未下载）→ 关闭启动器 → 覆盖安装 → 自动重启。</summary>
+    private async Task UpdateApplyAsync(string op)
+    {
+        try
+        {
+            var info = string.IsNullOrWhiteSpace(_settings.UpdateManifestUrl)
+                ? null
+                : await _updateService.CheckForUpdateAsync(_settings.UpdateManifestUrl);
+            if (info == null)
+            {
+                ToolReply(op, true, $"已是最新版本 v{AppInfo.Version}", new { started = false, upToDate = true });
+                return;
+            }
+            /* 已有匹配版本的待安装包 → 直接用，不重复下载 */
+            var pending = UpdateService.ReadPending();
+            var existing = pending != null && string.Equals(pending.Version, info.Version, StringComparison.OrdinalIgnoreCase)
+                ? pending.ZipPath : null;
+
+            /* 先回执，再建窗口安装：Shutdown 后回执可能发不出去，
+               所以必须在触发关闭前把"已开始"告诉页面。 */
+            ToolReply(op, true, "正在安装更新，启动器即将重启", new { started = true, version = info.Version });
+
+            /* RunToolAsync 跑在 Task.Run 后台线程，建窗口必须切回 UI 线程 */
+            await Dispatcher.InvokeAsync(async () => await DownloadAndApplyUpdateAsync(info, existing));
+        }
+        catch (Exception ex)
+        {
+            ToolReply(op, false, "更新失败：" + ex.Message);
         }
     }
 
