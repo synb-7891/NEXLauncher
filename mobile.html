@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b1220">
+<title>NEX 启动器 手机版</title>
+<meta name="description" content="NEX Launcher 手机版：开始游戏、版本下载、皮肤站、插件市场，随时随地管理你的 Minecraft。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/skinview3d@3.4.1/bundles/skinview3d.bundle.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root {
+  --bg:#0b1220; --bg2:#111a2e; --card:#16213a; --card2:#1b2846; --line:rgba(255,255,255,.08);
+  --blue:#3b82f6; --blue-d:#2563eb; --cyan:#22d3ee; --text:#e8eefc; --muted:#8fa3c8;
+}
+html,body { height:100%; }
+body { font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif; background:var(--bg); color:var(--text); font-size:15px; overflow-x:hidden; }
+a { text-decoration:none; color:inherit; }
+button { font-family:inherit; }
+
+/* phone container on desktop */
+.phone { max-width:430px; margin:0 auto; min-height:100vh; background:var(--bg); position:relative; box-shadow:0 0 60px rgba(0,0,0,.6); }
+
+/* header */
+.hd { position:sticky; top:0; z-index:30; background:rgba(11,18,32,.92); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); padding:12px 16px; display:flex; align-items:center; gap:10px; }
+.logo { width:34px; height:34px; border-radius:9px; background:linear-gradient(135deg,#3b82f6,#22d3ee); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:17px; color:#fff; }
+.hd-t b { font-size:15.5px; display:block; }
+.hd-t span { font-size:11px; color:var(--muted); }
+.hd-ver { margin-left:auto; font-size:11px; background:var(--card2); color:var(--cyan); padding:4px 9px; border-radius:20px; border:1px solid rgba(34,211,238,.25); }
+
+/* pages */
+.page { display:none; padding:16px 16px 92px; animation:fadein .25s; }
+.page.on { display:block; }
+@keyframes fadein { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+/* home */
+.hello { background:linear-gradient(135deg,var(--card),var(--card2)); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
+.hello-top { display:flex; align-items:center; gap:12px; }
+.hello-av { width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,#8b5cf6,#3b82f6); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:19px; }
+.hello-t b { font-size:16px; display:block; }
+.hello-t span { font-size:12px; color:var(--muted); }
+.hello-stats { display:flex; margin-top:14px; border-top:1px solid var(--line); padding-top:12px; }
+.hstat { flex:1; text-align:center; }
+.hstat b { display:block; font-size:17px; color:var(--cyan); }
+.hstat span { font-size:11px; color:var(--muted); }
+.play-btn { width:100%; margin-top:14px; padding:15px; border:none; border-radius:14px; background:linear-gradient(135deg,var(--blue),var(--blue-d)); color:#fff; font-size:16.5px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:9px; transition:.15s; box-shadow:0 6px 18px rgba(59,130,246,.35); }
+.play-btn:active { transform:scale(.97); }
+.sec-t { font-size:13px; color:var(--muted); margin:18px 2px 10px; letter-spacing:.5px; }
+.ver-card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; display:flex; align-items:center; gap:12px; margin-bottom:10px; transition:.15s; }
+.ver-card:active { background:var(--card2); }
+.ver-ic { width:42px; height:42px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:20px; flex:none; }
+.ver-t { flex:1; min-width:0; }
+.ver-t b { font-size:14.5px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ver-t span { font-size:12px; color:var(--muted); }
+.ver-tag { font-size:10.5px; padding:3px 8px; border-radius:12px; flex:none; }
+.tag-g { background:rgba(16,185,129,.15); color:#34d399; }
+.tag-b { background:rgba(59,130,246,.15); color:#60a5fa; }
+.tag-o { background:rgba(245,158,11,.15); color:#fbbf24; }
+
+/* download */
+.dl-card { background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; margin-bottom:14px; }
+.dl-hd { padding:16px 16px 10px; }
+.dl-hd b { font-size:16px; display:block; margin-bottom:4px; }
+.dl-hd p { font-size:12.5px; color:var(--muted); line-height:1.6; }
+.dl-btns { display:flex; gap:10px; padding:6px 16px 16px; }
+.dl-btn { flex:1; padding:13px 8px; border:none; border-radius:12px; font-size:14px; font-weight:700; cursor:pointer; text-align:center; display:flex; flex-direction:column; align-items:center; gap:5px; transition:.15s; }
+.dl-btn:active { transform:scale(.97); }
+.dl-main { background:linear-gradient(135deg,var(--blue),var(--blue-d)); color:#fff; }
+.dl-alt { background:var(--card2); color:var(--text); border:1px solid var(--line); }
+.dl-btn small { font-weight:400; font-size:10.5px; opacity:.75; }
+.dl-note { font-size:11.5px; color:var(--muted); padding:0 16px 14px; line-height:1.7; }
+
+/* skin (mobile closet) */
+.sk-scroll { display:flex; gap:12px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; }
+.sk-scroll::-webkit-scrollbar { display:none; }
+.sk-pill { flex:none; width:120px; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; cursor:pointer; transition:.15s; }
+.sk-pill.sel { border-color:var(--cyan); box-shadow:0 0 0 2px rgba(34,211,238,.25); }
+.sk-pill .im { height:110px; display:flex; align-items:flex-end; justify-content:center; background:var(--bg2); }
+.sk-pill canvas { image-rendering:pixelated; max-height:100px; }
+.sk-pill b { display:block; font-size:12px; text-align:center; padding:8px 4px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sk-view3d { background:var(--card); border:1px solid var(--line); border-radius:16px; margin-top:14px; overflow:hidden; }
+.sk3d-hd { padding:12px 14px; font-size:13.5px; font-weight:700; display:flex; align-items:center; gap:8px; }
+.sk3d-hd span { font-size:11px; color:var(--muted); font-weight:400; margin-left:auto; }
+#m-skin-stage { height:300px; position:relative; }
+#m-skin-stage canvas { width:100%; height:100%; display:block; }
+.sk3d-tip { text-align:center; font-size:11px; color:var(--muted); padding:8px 0 12px; }
+.sk-anim-row { display:flex; gap:8px; padding:0 14px 14px; }
+.sk-anim-chip { flex:1; padding:9px 0; text-align:center; font-size:12.5px; background:var(--card2); border:1px solid var(--line); border-radius:10px; cursor:pointer; color:var(--muted); transition:.15s; }
+.sk-anim-chip.on { background:rgba(34,211,238,.12); border-color:rgba(34,211,238,.4); color:var(--cyan); }
+
+/* market preview */
+.mk-card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:13px; margin-bottom:10px; display:flex; gap:11px; align-items:center; }
+.mk-ic { width:40px; height:40px; border-radius:10px; flex:none; display:flex; align-items:center; justify-content:center; font-size:19px; }
+.mk-t { flex:1; min-width:0; }
+.mk-t b { font-size:13.5px; display:block; }
+.mk-t span { font-size:11.5px; color:var(--muted); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mk-dl { flex:none; font-size:12px; color:var(--cyan); background:rgba(34,211,238,.1); border:1px solid rgba(34,211,238,.3); padding:6px 12px; border-radius:16px; }
+
+/* more */
+.more-item { background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:10px; }
+.more-row { display:flex; align-items:center; gap:12px; padding:14px; cursor:pointer; transition:.15s; }
+.more-row:active { background:var(--card2); }
+.more-row + .more-row { border-top:1px solid var(--line); }
+.more-ic { font-size:19px; width:24px; text-align:center; }
+.more-t { flex:1; font-size:14px; }
+.more-arrow { color:var(--muted); }
+
+/* bottom nav */
+.bnav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:430px; z-index:40; background:rgba(13,20,36,.96); backdrop-filter:blur(14px); border-top:1px solid var(--line); display:flex; padding:6px 0 max(6px, env(safe-area-inset-bottom)); }
+.bn-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 0; cursor:pointer; color:var(--muted); font-size:10.5px; transition:.15s; }
+.bn-item svg { width:20px; height:20px; }
+.bn-item.on { color:var(--cyan); }
+.bn-item:active { transform:scale(.94); }
+
+/* toast */
+.toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px); background:rgba(34,211,238,.15); border:1px solid rgba(34,211,238,.4); color:var(--cyan); padding:10px 18px; border-radius:24px; font-size:13px; opacity:0; transition:.3s; pointer-events:none; z-index:60; max-width:80%; text-align:center; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <header class="hd">
+    <div class="logo">N</div>
+    <div class="hd-t"><b>NEX 启动器</b><span>手机版 · Mobile</span></div>
+    <span class="hd-ver">v4.0.16</span>
+  </header>
+
+  <!-- ============ 主页 ============ -->
+  <section class="page on" id="pg-home">
+    <div class="hello">
+      <div class="hello-top">
+        <div class="hello-av">N</div>
+        <div class="hello-t"><b>欢迎回来，玩家</b><span>今天也来开启你的冒险吧</span></div>
+      </div>
+      <div class="hello-stats">
+        <div class="hstat"><b>12</b><span>已装版本</span></div>
+        <div class="hstat"><b>921+</b><span>可下载版本</span></div>
+        <div class="hstat"><b>6</b><span>本地整合包</span></div>
+      </div>
+      <button class="play-btn" id="btn-play">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7L8 5Z"/></svg>
+        开始游戏
+      </button>
+    </div>
+
+    <div class="sec-t">最近版本 · VERSIONS</div>
+    <div class="ver-card" data-goto="pg-dl">
+      <div class="ver-ic" style="background:rgba(59,130,246,.15)">🌐</div>
+      <div class="ver-t"><b>我的世界 1.21.4 · 官方原版</b><span>最新正式版 · 已安装</span></div>
+      <span class="ver-tag tag-g">推荐</span>
+    </div>
+    <div class="ver-card" data-goto="pg-dl">
+      <div class="ver-ic" style="background:rgba(245,158,11,.15)">🔥</div>
+      <div class="ver-t"><b>Forge 模组版 1.20.1</b><span>47.3.0 · 已安装 · 12 个模组</span></div>
+      <span class="ver-tag tag-b">模组</span>
+    </div>
+    <div class="ver-card" data-goto="pg-dl">
+      <div class="ver-ic" style="background:rgba(139,92,246,.15)">📦</div>
+      <div class="ver-t"><b>虚无世界3 整合包</b><span>本地整合包 · 4.2GB</span></div>
+      <span class="ver-tag tag-o">整合包</span>
+    </div>
+
+    <div class="sec-t">安全 · NETWORK</div>
+    <div class="ver-card" style="cursor:default">
+      <div class="ver-ic" style="background:rgba(16,185,129,.15)">🛡</div>
+      <div class="ver-t"><b>主动拦截安全引擎</b><span>已拦截 3,214 个危险链接 · 网络加速已开启</span></div>
+    </div>
+  </section>
+
+  <!-- ============ 下载 ============ -->
+  <section class="page" id="pg-dl">
+    <div class="dl-card">
+      <div class="dl-hd">
+        <b>💻 电脑完整版 v4.0.16</b>
+        <p>全新界面 · 921+ 官方版本一键安装 · 微软正版登录 · 主动拦截安全引擎 · 内置网络加速 · 自动管理游戏目录</p>
+      </div>
+      <div class="dl-btns">
+        <a class="dl-btn dl-main" href="https://github.com/synb-7891/NEXLauncher/releases/download/v4.0.16/NEXLauncher-4.0.16.exe">
+          安装版 EXE<small>70.2MB · 下载即用（推荐）</small>
+        </a>
+        <a class="dl-btn dl-alt" href="https://github.com/synb-7891/NEXLauncher/releases/download/v4.0.16/NEXLauncher-4.0.16.zip">
+          便携版 ZIP<small>65MB · 解压使用</small>
+        </a>
+      </div>
+      <div class="dl-note">在手机上打开此页时，点上面按钮会把安装包下载到手机 —— 传到电脑上即可安装；也可以直接在电脑浏览器打开本页下载。</div>
+    </div>
+
+    <div class="dl-card">
+      <div class="dl-hd">
+        <b>🚀 网络加速器 NEX Booster</b>
+        <p>自建节点教程 + 加速工具，让 BMCLAPI / 官方源下载飞快</p>
+      </div>
+      <div class="dl-btns">
+        <a class="dl-btn dl-alt" href="https://github.com/synb-7891/NEXLauncher/releases/download/booster-v5.0/NEX-Booster-v5.0-win-x64.zip">
+          下载加速器<small>Windows · v5.0</small>
+        </a>
+      </div>
+    </div>
+
+    <div class="dl-card">
+      <div class="dl-hd">
+        <b>📱 关于手机版</b>
+        <p>手机版用于随时随地浏览版本库、逛皮肤站、翻插件市场和接收启动器动态。真正的游戏启动请在电脑上用完整版完成。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 皮肤 ============ -->
+  <section class="page" id="pg-skin">
+    <div class="sec-t" style="margin-top:0">我的衣柜 · CLOSET</div>
+    <div class="sk-scroll" id="m-sk-list"></div>
+
+    <div class="sk-view3d">
+      <div class="sk3d-hd">🧍 3D 材质预览<span>拖动 360° 旋转</span></div>
+      <div id="m-skin-stage"><canvas id="m-skin-canvas"></canvas></div>
+      <div class="sk-anim-row">
+        <div class="sk-anim-chip on" data-anim="walk">🚶 走路</div>
+        <div class="sk-anim-chip" data-anim="run">🏃 奔跑</div>
+        <div class="sk-anim-chip" data-anim="idle">🧍 站立</div>
+      </div>
+      <div class="sk3d-tip">启动器内登录皮肤站账号，皮肤自动同步到客户端与服务器</div>
+    </div>
+  </section>
+
+  <!-- ============ 插件 ============ -->
+  <section class="page" id="pg-mk">
+    <div class="sec-t" style="margin-top:0">热门插件 · MARKET</div>
+    <div class="mk-card" data-goto="https://synb-7891.github.io/NEXLauncher/market.html">
+      <div class="mk-ic" style="background:rgba(59,130,246,.15)">💡</div>
+      <div class="mk-t"><b>Just Enough Items (JEI)</b><span>物品查询 · 1.2 亿下载</span></div>
+      <span class="mk-dl">查看</span>
+    </div>
+    <div class="mk-card" data-goto="https://synb-7891.github.io/NEXLauncher/market.html">
+      <div class="mk-ic" style="background:rgba(16,185,129,.15)">⚡</div>
+      <div class="mk-t"><b>Sodium 光影优化</b><span>性能优化 · 8900 万下载</span></div>
+      <span class="mk-dl">查看</span>
+    </div>
+    <div class="mk-card" data-goto="https://synb-7891.github.io/NEXLauncher/market.html">
+      <div class="mk-ic" style="background:rgba(245,158,11,.15)">🗺</div>
+      <div class="mk-t"><b>Journey Map 地图</b><span>小地图 · 7600 万下载</span></div>
+      <span class="mk-dl">查看</span>
+    </div>
+    <div class="mk-card" data-goto="https://synb-7891.github.io/NEXLauncher/market.html">
+      <div class="mk-ic" style="background:rgba(139,92,246,.15)">🐉</div>
+      <div class="mk-t"><b>宝可梦 (Pixelmon)</b><span>大型模组 · 5400 万下载</span></div>
+      <span class="mk-dl">查看</span>
+    </div>
+    <a class="play-btn" style="margin-top:10px" href="https://synb-7891.github.io/NEXLauncher/market.html">进入插件市场（90 个插件 · 搜索/分页）</a>
+  </section>
+
+  <!-- ============ 更多 ============ -->
+  <section class="page" id="pg-more">
+    <div class="sec-t" style="margin-top:0">更多 · MORE</div>
+    <div class="more-item">
+      <a class="more-row" href="https://synb-7891.github.io/NEXLauncher/feedback.html">
+        <span class="more-ic">📮</span><span class="more-t">反馈中心（直达作者邮箱）</span><span class="more-arrow">›</span>
+      </a>
+      <a class="more-row" href="https://synb-7891.github.io/NEXLauncher/faq.html">
+        <span class="more-ic">❓</span><span class="more-t">常见问题</span><span class="more-arrow">›</span>
+      </a>
+      <a class="more-row" href="https://pd.qq.com/s/7uy98k69b" target="_blank" rel="noopener">
+        <span class="more-ic">👥</span><span class="more-t">QQ 频道 · 官方社区</span><span class="more-arrow">›</span>
+      </a>
+      <a class="more-row" href="https://synb-7891.github.io/NEXLauncher/">
+        <span class="more-ic">🖥</span><span class="more-t">电脑版官网</span><span class="more-arrow">›</span>
+      </a>
+    </div>
+    <div class="dl-note" style="padding:4px 2px">NEX Launcher · 非官方产品，与 Mojang / Microsoft 无隶属关系。请使用正版 Minecraft 账号游玩。</div>
+  </section>
+
+  <!-- ============ bottom nav ============ -->
+  <nav class="bnav">
+    <div class="bn-item on" data-pg="pg-home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>
+      主页
+    </div>
+    <div class="bn-item" data-pg="pg-dl">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+      下载
+    </div>
+    <div class="bn-item" data-pg="pg-skin">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      皮肤
+    </div>
+    <div class="bn-item" data-pg="pg-mk">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1.6"/><circle cx="19" cy="21" r="1.6"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L22 7H6"/></svg>
+      插件
+    </div>
+    <div class="bn-item" data-pg="pg-more">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+      更多
+    </div>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- tab nav ---------- */
+var items = document.querySelectorAll('.bn-item');
+function go(pg){
+  items.forEach(function(i){ i.classList.toggle('on', i.getAttribute('data-pg') === pg); });
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.toggle('on', p.id === pg); });
+  window.scrollTo(0, 0);
+}
+items.forEach(function(i){ i.addEventListener('click', function(){ go(i.getAttribute('data-pg')); }); });
+document.querySelectorAll('[data-goto]').forEach(function(el){
+  el.addEventListener('click', function(){
+    var t = el.getAttribute('data-goto');
+    if (t.indexOf('pg-') === 0) go(t);
+    else window.open(t, '_blank');
+  });
+});
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+document.getElementById('btn-play').addEventListener('click', function(){
+  toast('🎮 请在电脑上用 NEX 启动器完整版开始游戏（下载页可获取）');
+  setTimeout(function(){ go('pg-dl'); }, 1200);
+});
+
+/* ---------- 2D skin renders ---------- */
+var SKINS = [
+  { file:'skins/steve.png',  cn:'经典史蒂夫', slim:false },
+  { file:'skins/alex.png',   cn:'爱丽克丝', slim:true },
+  { file:'skins/nex.png',    cn:'NEX 限定', slim:false },
+  { file:'skins/shadow.png', cn:'暗影行者', slim:false },
+  { file:'skins/star.png',   cn:'星穹旅者', slim:true },
+  { file:'skins/lava.png',   cn:'熔岩骑士', slim:false },
+  { file:'skins/jade.png',   cn:'翡翠猎人', slim:false },
+  { file:'skins/ice.png',    cn:'冰霜法师', slim:true },
+  { file:'skins/gold.png',   cn:'鎏金骑士', slim:false }
+];
+var sel = 0;
+function drawFront(img, slim){
+  var legacy = img.height === 32;
+  if (slim === undefined || slim === null) {
+    try {
+      var c0 = document.createElement('canvas'); c0.width = c0.height = 64;
+      var x0 = c0.getContext('2d'); x0.drawImage(img, 0, 0, 64, 64);
+      slim = x0.getImageData(54, 20, 1, 1).data[3] === 0;
+    } catch(e){ slim = false; }
+  }
+  var aw = slim ? 3 : 4, s = 8;
+  var cv = document.createElement('canvas'); cv.width = 16 * s; cv.height = 32 * s;
+  var ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  function flipDraw(sx, sy, sw, sh, dx){
+    var t = document.createElement('canvas'); t.width = sw; t.height = sh;
+    var tc = t.getContext('2d'); tc.translate(sw, 0); tc.scale(-1, 1);
+    tc.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    ctx.drawImage(t, 0, 0, sw, sh, dx, 8 * s, sw * s, 12 * s);
+  }
+  ctx.drawImage(img, 8, 8, 8, 8, 4 * s, 0, 8 * s, 8 * s);
+  try { ctx.drawImage(img, 40, 8, 8, 8, 4 * s, 0, 8 * s, 8 * s); } catch(e){}
+  ctx.drawImage(img, 20, 20, 8, 12, 4 * s, 8 * s, 8 * s, 12 * s);
+  ctx.drawImage(img, 44, 20, aw, 12, 0, 8 * s, aw * s, 12 * s);
+  if (legacy) flipDraw(44, 20, aw, 12, (16 - aw) * s);
+  else ctx.drawImage(img, 36 + (slim ? -1 : 0), 52, aw, 12, (16 - aw) * s, 8 * s, aw * s, 12 * s);
+  ctx.drawImage(img, 4, 20, 4, 12, 4 * s, 20 * s, 4 * s, 12 * s);
+  if (legacy) flipDraw(4, 20, 4, 12, 8 * s);
+  else ctx.drawImage(img, 20, 52, 4, 12, 8 * s, 20 * s, 4 * s, 12 * s);
+  return cv;
+}
+var listEl = document.getElementById('m-sk-list');
+SKINS.forEach(function(s, i){
+  var pill = document.createElement('div');
+  pill.className = 'sk-pill' + (i === sel ? ' sel' : '');
+  var box = document.createElement('div'); box.className = 'im';
+  var b = document.createElement('b'); b.textContent = s.cn;
+  pill.appendChild(box); pill.appendChild(b);
+  pill.addEventListener('click', function(){
+    sel = i;
+    document.querySelectorAll('.sk-pill').forEach(function(x){ x.classList.remove('sel'); });
+    pill.classList.add('sel');
+    if (mViewer) { try { mViewer.loadSkin(s.file, { model: s.slim ? 'slim' : 'default' }); } catch(e){} }
+  });
+  var im = new Image();
+  im.onload = function(){ box.appendChild(drawFront(im, s.slim)); };
+  im.src = s.file;
+  listEl.appendChild(pill);
+});
+
+/* ---------- 3D viewer ---------- */
+var stage = document.getElementById('m-skin-stage');
+var mViewer = null;
+function setAnim(mode){
+  if (!mViewer) return;
+  try {
+    if (mode === 'walk') mViewer.animation = new skinview3d.WalkingAnimation();
+    else if (mode === 'run') mViewer.animation = new skinview3d.RunningAnimation();
+    else mViewer.animation = null;
+    if (mViewer.animation) mViewer.animation.speed = (mode === 'run') ? 1.8 : 1.1;
+  } catch(e){}
+  document.querySelectorAll('.sk-anim-chip').forEach(function(c){
+    c.classList.toggle('on', c.getAttribute('data-anim') === mode);
+  });
+}
+document.querySelectorAll('.sk-anim-chip').forEach(function(c){
+  c.addEventListener('click', function(){ setAnim(c.getAttribute('data-anim')); });
+});
+function initViewer(){
+  if (typeof skinview3d === 'undefined') {
+    stage.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#8fa3c8;font-size:13px">3D 组件加载失败，请刷新重试</div>';
+    return;
+  }
+  mViewer = new skinview3d.SkinViewer({ canvas: document.getElementById('m-skin-canvas'), width: stage.clientWidth, height: stage.clientHeight, skin: SKINS[sel].file });
+  mViewer.controls.enableZoom = true;
+  mViewer.controls.enablePan = false;
+  mViewer.controls.minDistance = 25;
+  mViewer.controls.maxDistance = 90;
+  mViewer.fov = 46;
+  setAnim('walk');
+}
+window.addEventListener('resize', function(){
+  if (mViewer) { mViewer.width = stage.clientWidth; mViewer.height = stage.clientHeight; }
+});
+initViewer();
+})();
+</script>
+
+</body>
+</html>
