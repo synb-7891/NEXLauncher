@@ -10,8 +10,8 @@
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 :root {
-  --teal:#14b8a6; --teal-d:#0d9488; --pink:#e2406f; --sidebar:#252b39; --sidebar-d:#1c2230;
-  --text:#37474f; --muted:#90a4ae; --line:#e0e0e0; --bg:#eceff1; --blue:#2196f3;
+  --teal:#26a69a; --teal-d:#0d9488; --pink:#e62965; --sidebar:#2f3e4e; --sidebar-d:#26333f;
+  --text:#37474f; --muted:#90a4ae; --line:#e0e0e0; --bg:#e8eaed; --blue:#1e88e5;
 }
 html, body { height:100%; }
 body { font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
@@ -464,7 +464,8 @@ function initViewer(){
   viewer.controls.enablePan = false;
   viewer.controls.minDistance = 25;
   viewer.controls.maxDistance = 90;
-  viewer.fov = 46;
+  viewer.fov = 50;
+  try { viewer.zoom = 0.72; } catch(e){}
   setAnim(true);
   nameEl.textContent = closet[selIdx].cn;
 }
