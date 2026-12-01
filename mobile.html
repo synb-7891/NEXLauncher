@@ -456,7 +456,7 @@ function setAnim(mode){
     if (mode === 'walk') mViewer.animation = new skinview3d.WalkingAnimation();
     else if (mode === 'run') mViewer.animation = new skinview3d.RunningAnimation();
     else mViewer.animation = null;
-    if (mViewer.animation) mViewer.animation.speed = (mode === 'run') ? 1.8 : 1.1;
+    if (mViewer.animation) mViewer.animation.speed = (mode === 'run') ? 1.8 : 1;
   } catch(e){}
   document.querySelectorAll('.sk-anim-chip').forEach(function(c){
     c.classList.toggle('on', c.getAttribute('data-anim') === mode);
@@ -470,14 +470,19 @@ function initViewer(){
     stage.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#8fa3c8;font-size:13px">3D 组件加载失败，请刷新重试</div>';
     return;
   }
-  mViewer = new skinview3d.SkinViewer({ canvas: document.getElementById('m-skin-canvas'), width: stage.clientWidth, height: stage.clientHeight, skin: SKINS[sel].file });
+  mViewer = new skinview3d.SkinViewer({ canvas: document.getElementById('m-skin-canvas'), width: stage.clientWidth || 350, height: stage.clientHeight || 300, skin: SKINS[sel].file });
   mViewer.controls.enableZoom = true;
   mViewer.controls.enablePan = false;
   mViewer.controls.minDistance = 25;
   mViewer.controls.maxDistance = 90;
+  // 限制俯仰角：不翻到头顶/脚底，保持端正
+  try {
+    mViewer.controls.minPolarAngle = 0.5;
+    mViewer.controls.maxPolarAngle = 2.35;
+  } catch(e){}
   mViewer.fov = 50;
-  try { mViewer.zoom = 0.72; } catch(e){}
-  setAnim('walk');
+  try { mViewer.zoom = 0.85; } catch(e){}
+  setAnim('idle'); // 默认站立（LittleSkin 同款）
 }
 window.addEventListener('resize', function(){
   if (mViewer) { mViewer.width = stage.clientWidth; mViewer.height = stage.clientHeight; }
