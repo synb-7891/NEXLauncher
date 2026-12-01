@@ -18,9 +18,9 @@ namespace NEXLauncher;
 
 public partial class MainWindow : Window
 {
-    private readonly string _gameDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft");
     private readonly LauncherSettings _settings = LauncherSettings.Load();
+    /// <summary>游戏目录：用户自定义 > 自动选择的剩余空间最多的非 C 盘 > 传统 %APPDATA%\.minecraft。</summary>
+    private readonly string _gameDirectory;
     private readonly MinecraftService _minecraftService;
     private readonly ModrinthService _modrinthService = new();
     private MSession? _session;
@@ -148,6 +148,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // 游戏目录解析：自定义 > 非 C 盘剩余空间最多的硬盘（\NEXGames\.minecraft）> %APPDATA%\.minecraft
+        _gameDirectory = GameDirectoryResolver.Resolve(_settings, out var dirOnNonC);
+        if (dirOnNonC) _settings.Save();
         // 第一优先级：立刻开始创建 WebView2 运行时环境（约 1~3 秒），与后续构造工作并行
         WarmUpEnvironment();
         // 后台预取离线皮肤注入器（authlib-injector），让「应用皮肤」一点即生效
@@ -258,6 +261,7 @@ public partial class MainWindow : Window
         SeedOfficialSkins();
         Loaded += async (_, _) =>
         {
+            await TryMigrateGameDirAsync();
             await RestoreLoginAsync();
             await CheckUpdateOnStartupAsync();
         };
@@ -5503,8 +5507,8 @@ public partial class MainWindow : Window
         catch { /* 后台更新失败不打扰用户，下次启动自动重试 */ }
     }
 
-    /// <summary>下载更新包（带进度窗口）并应用，应用后自动重启。</summary>
-    private async Task DownloadAndApplyUpdateAsync(UpdateInfo info)
+    /// <summary>下载更新包（带进度窗口）并应用，应用后自动重启。existingZip 为已下载好的包时跳过下载。</summary>
+    private async Task DownloadAndApplyUpdateAsync(UpdateInfo info, string? existingZip = null)
     {
         var win = new Window
         {
@@ -5546,7 +5550,9 @@ public partial class MainWindow : Window
         });
         try
         {
-            var zip = await _updateService.DownloadAsync(info, progress);
+            var zip = existingZip != null && File.Exists(existingZip)
+                ? existingZip
+                : await _updateService.DownloadAsync(info, progress);
             detail.Text = "正在应用更新...";
             _updateService.ApplyUpdate(zip); // 内部会关闭当前程序并自动重启
         }
