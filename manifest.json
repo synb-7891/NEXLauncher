@@ -1,6 +1,6 @@
 {
-  "version": "4.0.16",
-  "url": "https://github.com/synb-7891/NEXLauncher/releases/download/v4.0.16/NEXLauncher-4.0.16-update.zip",
-  "notes": "v4.0.16：下载版本页对齐 PCL2 + NEX 皮肤资源包 + 游戏目录自动选最佳硬盘。\n- 每个版本常驻「下载」按钮，装过的版本仍可重新下载、换加载器\n- 进世界即可见 NEX 图标的皮肤资源包，皮肤站/皮肤库的皮肤自动显示到客户端与服务器\n- 游戏文件自动安装到除 C 盘外剩余空间最多的硬盘，设置里可自定义目录",
+  "version": "4.0.17",
+  "url": "https://github.com/synb-7891/NEXLauncher/releases/download/v4.0.17/NEXLauncher-4.0.17-update.zip",
+  "notes": "v4.0.17：修复自动更新 + 设置页新增「立即更新」按钮。\n- 修复：手动检查发现新版后此前只提示不下载，退出无包可装；现在检测到即后台静默下载待安装\n- 新增：设置页版本号旁「立即更新」按钮（仅版本落后时出现），点击立即安装并自动重启\n- 新增：启动/退出双保险安装，上次没装上的包下次启动自动补装",
   "publishedAt": "2026-12-01"
 }
