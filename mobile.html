@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEX">
 <title>NEX 启动器 手机版</title>
 <meta name="description" content="NEX Launcher 手机版：开始游戏、版本下载、皮肤站、插件市场，随时随地管理你的 Minecraft。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
@@ -112,6 +117,16 @@ button { font-family:inherit; }
 .bn-item svg { width:20px; height:20px; }
 .bn-item.on { color:var(--cyan); }
 .bn-item:active { transform:scale(.94); }
+
+/* install banner */
+.inst-banner { position:fixed; bottom:76px; left:50%; transform:translateX(-50%); width:calc(100% - 24px); max-width:400px; z-index:55; background:linear-gradient(135deg,#16213a,#1b2846); border:1px solid rgba(34,211,238,.4); border-radius:14px; padding:12px 14px; display:none; align-items:center; gap:12px; box-shadow:0 8px 30px rgba(0,0,0,.5); }
+.inst-banner.show { display:flex; }
+.inst-banner .ic { width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,#3b82f6,#22d3ee); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:18px; flex:none; }
+.inst-banner .tx { flex:1; min-width:0; }
+.inst-banner .tx b { font-size:13.5px; display:block; }
+.inst-banner .tx span { font-size:11px; color:var(--muted); }
+.inst-btn { flex:none; background:linear-gradient(135deg,var(--blue),var(--blue-d)); color:#fff; border:none; border-radius:10px; padding:9px 14px; font-size:13px; font-weight:700; cursor:pointer; }
+.inst-x { flex:none; color:var(--muted); cursor:pointer; font-size:16px; padding:4px; }
 
 /* toast */
 .toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px); background:rgba(34,211,238,.15); border:1px solid rgba(34,211,238,.4); color:var(--cyan); padding:10px 18px; border-radius:24px; font-size:13px; opacity:0; transition:.3s; pointer-events:none; z-index:60; max-width:80%; text-align:center; }
@@ -254,6 +269,9 @@ button { font-family:inherit; }
   <section class="page" id="pg-more">
     <div class="sec-t" style="margin-top:0">更多 · MORE</div>
     <div class="more-item">
+      <div class="more-row" id="more-install">
+        <span class="more-ic">📲</span><span class="more-t">安装到手机桌面（当 App 使用）</span><span class="more-arrow">›</span>
+      </div>
       <a class="more-row" href="https://synb-7891.github.io/NEXLauncher/feedback.html">
         <span class="more-ic">📮</span><span class="more-t">反馈中心（直达作者邮箱）</span><span class="more-arrow">›</span>
       </a>
@@ -295,11 +313,54 @@ button { font-family:inherit; }
   </nav>
 
   <div class="toast" id="toast"></div>
+
+  <div class="inst-banner" id="inst-banner">
+    <div class="ic">N</div>
+    <div class="tx"><b>安装 NEX 启动器 App</b><span>装到手机桌面，全屏运行 · 支持离线</span></div>
+    <button class="inst-btn" id="inst-btn">安装</button>
+    <span class="inst-x" id="inst-x">✕</span>
+  </div>
 </div>
 
 <script>
 (function(){
 "use strict";
+/* ---------- PWA install ---------- */
+var deferredPrompt = null, banner = document.getElementById('inst-banner');
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('nex-inst-dismissed')) banner.classList.add('show');
+});
+document.getElementById('inst-btn').addEventListener('click', function(){
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(function(){
+    deferredPrompt = null;
+    banner.classList.remove('show');
+  });
+});
+document.getElementById('inst-x').addEventListener('click', function(){
+  banner.classList.remove('show');
+  localStorage.setItem('nex-inst-dismissed', '1');
+});
+document.getElementById('more-install').addEventListener('click', function(){
+  if (deferredPrompt) {
+    banner.classList.remove('show');
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function(){ deferredPrompt = null; });
+  } else {
+    toast(navigator.userAgent.indexOf('iPhone') >= 0
+      ? '📱 iPhone：点 Safari 底部「分享」→「添加到主屏幕」'
+      : '📱 安卓：点浏览器菜单 →「添加到主屏幕 / 安装应用」');
+  }
+});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+
 /* ---------- tab nav ---------- */
 var items = document.querySelectorAll('.bn-item');
 function go(pg){
