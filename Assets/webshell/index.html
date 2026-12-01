@@ -1333,7 +1333,7 @@ html,body{overscroll-behavior:none}
           </div>
           <div class="panel">
             <h2>版本与更新</h2>
-            <div class="set-row"><div class="lbl">当前版本<span id="updCur">v—</span></div><span id="updTag" style="font-size:12px;padding:4px 10px;border-radius:999px;background:var(--surface-alt);color:var(--muted)">检测中…</span></div>
+            <div class="set-row"><div class="lbl">当前版本<span id="updCur">v—</span></div><span id="updTag" style="font-size:12px;padding:4px 10px;border-radius:999px;background:var(--surface-alt);color:var(--muted)">检测中…</span><button class="contact-btn" id="btnUpdateNow" style="display:none;margin-left:8px;background:#2ea043;color:#fff;border-color:#2ea043">立即更新</button></div>
             <div class="set-row"><div class="lbl">最新版本<span id="updLatest">v—</span></div><button class="contact-btn" id="btnUpdateCheck">检查更新</button></div>
             <div class="contact-tip" id="updTip">启动器每次启动后会自动检查并下载新版本，关闭启动器时自动安装，无需手动操作。</div>
           </div>
@@ -3193,30 +3193,46 @@ if(NEX_APP){
   };
 
   /* ---------------- 版本检测 / 更新提醒 ---------------- */
-  async function checkUpdate(manual) {
+  function showUpdateUI(cur, latest, upToDate, downloaded) {
     const tag = document.getElementById("updTag");
+    const now = document.getElementById("btnUpdateNow");
+    const tip = document.getElementById("updTip");
+    const curEl = document.getElementById("updCur");
+    const latEl = document.getElementById("updLatest");
+    if (curEl && cur) curEl.textContent = "v" + cur;
+    if (latEl) latEl.textContent = "v" + (latest || cur);
+    if (tag) {
+      if (upToDate) {
+        tag.textContent = "已是最新";
+        tag.style.background = "rgba(46,160,67,.15)";
+        tag.style.color = "#2ea043";
+      } else {
+        tag.textContent = "发现新版 v" + latest;
+        tag.style.background = "rgba(210,153,34,.18)";
+        tag.style.color = "#d29922";
+      }
+    }
+    /* 「立即更新」按钮：仅当当前版本落后于最新版时出现 */
+    if (now) now.style.display = upToDate ? "none" : "inline-flex";
+    if (tip) tip.textContent = upToDate
+      ? "当前已是最新版本。启动器会在后台自动检查更新。"
+      : (downloaded
+          ? `新版本 v${latest} 已下载完成，点「立即更新」即刻安装并重启；也可直接关闭启动器，退出时自动安装。`
+          : `发现新版本 v${latest}，点「立即更新」下载并安装。也可直接关闭启动器，退出时自动安装。`);
+  }
+
+  async function checkUpdate(manual) {
     const btn = document.getElementById("btnUpdateCheck");
     if (manual && btn) { btn.disabled = true; btn.textContent = "检查中…"; }
     try {
       const r = await nexTool("update-check", {});
-      const cur = document.getElementById("updCur");
-      const lat = document.getElementById("updLatest");
-      if (cur && r.current) cur.textContent = "v" + r.current;
-      if (lat) lat.textContent = "v" + (r.latest || r.current);
-      if (tag) {
-        if (r.upToDate) {
-          tag.textContent = "已是最新";
-          tag.style.background = "rgba(46,160,67,.15)";
-          tag.style.color = "#2ea043";
-        } else {
-          tag.textContent = "可更新到 v" + r.latest;
-          tag.style.background = "rgba(210,153,34,.18)";
-          tag.style.color = "#d29922";
-        }
-      }
-      if (manual) toast(r.upToDate ? `当前已是最新版本 v${r.current}` : `发现新版本 v${r.latest}，关闭启动器后自动安装`);
+      showUpdateUI(r.current, r.latest, !!r.upToDate, !!r.downloaded);
+      if (manual) toast(r.upToDate
+        ? `当前已是最新版本 v${r.current}`
+        : (r.downloaded ? `新版本 v${r.latest} 已下载，点「立即更新」安装` : `发现新版本 v${r.latest}，正在后台下载`));
     } catch (e) {
-      if (tag) { tag.textContent = "检测失败"; }
+      const tag = document.getElementById("updTag");
+      if (tag) { tag.textContent = "检测失败"; tag.style.color = "#e5534b"; }
       if (manual) toast("检查更新失败：" + e.message, "info");
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = "检查更新"; }
@@ -3225,25 +3241,35 @@ if(NEX_APP){
   const updBtn = document.getElementById("btnUpdateCheck");
   if (updBtn) updBtn.onclick = () => checkUpdate(true);
 
+  /* 「立即更新」：下载（若尚未下载）→ 关闭启动器 → 覆盖安装 → 自动重启 */
+  const nowBtn = document.getElementById("btnUpdateNow");
+  if (nowBtn) nowBtn.onclick = async () => {
+    nowBtn.disabled = true; nowBtn.textContent = "更新中…";
+    try {
+      const r = await nexTool("update-apply", {});
+      if (r && r.started) {
+        toast("正在安装更新，启动器即将自动重启…");
+      } else {
+        toast(r && r._msg ? r._msg : "更新未能启动，请稍后重试", "info");
+        nowBtn.disabled = false; nowBtn.textContent = "立即更新";
+      }
+    } catch (e) {
+      toast("更新失败：" + e.message, "info");
+      nowBtn.disabled = false; nowBtn.textContent = "立即更新";
+    }
+  };
+
   /* 后台发现新版本并下载完成：弹醒目横幅提醒 */
   function onUpdateFound(m) {
     const t = document.getElementById("toast");
     const msg = document.getElementById("toastMsg");
     if (t && msg) {
-      msg.textContent = `🚀 发现新版本 v${m.version}（当前 v${m.current}）已自动下载完成，关闭启动器后将自动安装新版`;
+      msg.textContent = `🚀 新版本 v${m.version}（当前 v${m.current}）已下载完成，点设置页「立即更新」即刻安装，或关闭启动器自动安装`;
       t.classList.add("show");
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => t.classList.remove("show"), 10000);
     }
-    /* 同步设置页的版本卡 */
-    const lat = document.getElementById("updLatest");
-    if (lat && m.version) lat.textContent = "v" + m.version;
-    const tag = document.getElementById("updTag");
-    if (tag) {
-      tag.textContent = "可更新到 v" + m.version;
-      tag.style.background = "rgba(210,153,34,.18)";
-      tag.style.color = "#d29922";
-    }
+    showUpdateUI(m.current, m.version, false, true);
   }
   document.addEventListener("click", async ev => {
     const sw = ev.target.closest("[data-setting]");
