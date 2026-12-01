@@ -459,14 +459,23 @@ function initViewer(){
     stage.innerHTML = '<div class="pv-err">3D 组件加载失败（网络原因），请刷新重试</div>';
     return;
   }
-  viewer = new skinview3d.SkinViewer({ canvas: canvas, width: stage.clientWidth, height: stage.clientHeight, skin: closet[selIdx].file });
+  viewer = new skinview3d.SkinViewer({ canvas: canvas, width: stage.clientWidth || 320, height: stage.clientHeight || 420, skin: closet[selIdx].file });
   viewer.controls.enableZoom = true;
   viewer.controls.enablePan = false;
   viewer.controls.minDistance = 25;
   viewer.controls.maxDistance = 90;
+  // 限制俯仰角：不能翻到头顶俯视或脚底仰视，始终像 LittleSkin 一样端正
+  try {
+    viewer.controls.minPolarAngle = 0.5;
+    viewer.controls.maxPolarAngle = 2.35;
+  } catch(e){}
   viewer.fov = 50;
-  try { viewer.zoom = 0.72; } catch(e){}
-  setAnim(true);
+  try { viewer.zoom = 0.85; } catch(e){}
+  // 默认站立姿势（LittleSkin 同款），点"走路"再动起来
+  viewer.animation = null;
+  animOn = false;
+  btnRun.classList.remove('on');
+  btnPause.classList.add('on');
   nameEl.textContent = closet[selIdx].cn;
 }
 function loadPreview(s){
@@ -478,7 +487,7 @@ function loadPreview(s){
 btnRun.addEventListener('click', function(){ setAnim(true); });
 btnPause.addEventListener('click', function(){ setAnim(false); });
 btnRot.addEventListener('click', function(){
-  try { viewer.controls.reset(); viewer.rotation = null; } catch(e){}
+  try { viewer.controls.reset(); viewer.zoom = 0.85; } catch(e){}
 });
 document.querySelectorAll('.pv-dot').forEach(function(d){
   d.addEventListener('click', function(){
