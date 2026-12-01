@@ -346,11 +346,14 @@ body.is-mobile{overflow:hidden}
 .ver-item .ver-del:hover{background:#e5484d;color:#fff;opacity:1}
 .ver-item .ver-del.arm{background:#e5484d;color:#fff;font-weight:600}
 .ver-item .ver-del + .now{margin-left:0}
-/* 已安装版本「＋加载器」：为同一 MC 版本追加安装 Fabric/Forge 等其它加载器变体 */
-.ver-item .cat-add-ld{font-size:11px;color:var(--accent);cursor:pointer;
-  border:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);padding:4px 11px;border-radius:20px;transition:all .15s;white-space:nowrap}
-.ver-item .cat-add-ld:hover{background:color-mix(in srgb,var(--accent) 14%,transparent);border-style:solid}
-.ver-item .cat-add-ld + .now{margin-left:0}
+/* PCL2 式下载页按钮：每个版本常驻「下载」（含已装版本的重装/换加载器）与「选择」（仅已装） */
+.ver-item .cat-dl{font-size:11px;color:#fff;cursor:pointer;white-space:nowrap;
+  background:var(--accent);border:1px solid var(--accent);padding:5px 14px;border-radius:20px;transition:all .15s}
+.ver-item .cat-dl:hover{filter:brightness(1.12)}
+.ver-item .cat-sel{font-size:11px;color:var(--accent);cursor:pointer;white-space:nowrap;
+  border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);padding:4px 11px;border-radius:20px;transition:all .15s}
+.ver-item .cat-sel:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.ver-item .cat-sel.active{background:color-mix(in srgb,var(--accent) 18%,transparent);border-style:solid}
 
 /* 设置页 */
 .theme-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:11px}
@@ -1306,6 +1309,13 @@ html,body{overscroll-behavior:none}
           </div>
           <div class="panel">
             <h2>游戏与启动</h2>
+            <div class="set-row"><div class="lbl">游戏安装目录<span id="gdLbl">当前 —（自动选择剩余空间最多的硬盘）</span></div>
+              <div style="display:flex;gap:8px">
+                <button class="contact-btn" id="btnGdPick">更改目录</button>
+                <button class="contact-btn" id="btnGdReset" style="display:none">恢复自动</button>
+              </div>
+            </div>
+            <div class="contact-tip" id="gdTip">游戏文件默认自动安装到除 C 盘外剩余空间最多的硬盘（\NEXGames\.minecraft）。更改目录需重启启动器后完全生效。</div>
             <div class="set-row"><div class="lbl">最大内存<span id="ramLbl">当前 — MB</span></div><input type="range" min="1024" max="8192" step="512" value="4096" id="ramRange"></div>
             <div class="set-row"><div class="lbl">下载镜像加速<span>使用国内镜像下载游戏资源（写入 settings.json）</span></div><div class="switch" data-setting="UseMirror"></div></div>
             <div class="set-row"><div class="lbl">版本隔离<span>每个版本使用独立的 mods / 配置目录</span></div><div class="switch" data-setting="VersionIsolation"></div></div>
@@ -2237,16 +2247,12 @@ function applyState(s){
     });
     if (catChanged && document.getElementById("catList") && typeof renderCatalog === "function") renderCatalog();
     else if (s.selected && document.getElementById("catList")){
-      /* 局部刷新目录高亮：仅当数据模型仍在页面上时才操作，且不动 innerHTML */
-      document.querySelectorAll("[data-catver] .now").forEach(n=>{
+      /* 局部刷新「当前版本」高亮：只切 .cat-sel 的 active 态，不整表重绘、不动 innerHTML → 无闪卡 */
+      document.querySelectorAll("[data-catsel]").forEach(n=>{
         const row = n.closest("[data-catver]");
-        if(!row) return;
-        const yes = row.getAttribute("data-catver")===s.selected;
-        const inst = !!n.textContent && (n.textContent==="当前版本"||n.textContent==="选择"||n.textContent==="下载");
-        if(inst){
-          n.style.background = yes?"":"transparent";
-          n.style.color = yes?"":"var(--muted)";
-        }
+        const yes = row && row.getAttribute("data-catver")===s.selected;
+        n.classList.toggle("active", yes);
+        n.textContent = yes ? "当前" : "选择";
       });
     }
   }
@@ -2469,7 +2475,8 @@ function renderCatalog(){
   box.innerHTML = slice.length ? slice.map(v=>{
     const busy = NEX_INSTALLING === v.id;
     const on = v.id === sel;
-    /* 已安装版本：主体点击=选择当前版本；额外的「＋加载器」按钮=为同一 MC 版本再装一个加载器变体 */
+    /* PCL2 行为：每个版本（含已安装）都有常驻「下载」按钮 → 选加载器 → 下载/重装/换加载器。
+       已装版本额外有「选择」小按钮设为当前版本，两者互不抢占。 */
     return `<div class="ver-item" data-catver="${esc(v.id)}" style="cursor:pointer">
       ${verIcon()}
       <div>
@@ -2477,41 +2484,44 @@ function renderCatalog(){
         <div class="meta">${esc(v.category||"原版")} · ${esc(v.date||"")}${v.installed?" · 已安装":""}</div>
         ${busy?'<div class="dl-bar"><i id="dlbar-'+esc(v.id)+'"></i></div>':""}
       </div>
-      ${v.installed&&!busy?`<span class="cat-add-ld" data-addld="${esc(v.id)}" title="为 ${esc(v.id)} 安装其它加载器（Fabric/Forge 等）">＋加载器</span>`:""}
-      <span class="now" style="${(on&&!busy)?"":"background:transparent;color:var(--muted)"}">${busy?"安装中":v.installed?(on?"当前版本":"选择"):"下载"}</span>
+      ${v.installed&&!busy?`<span class="cat-sel${on?" active":""}" data-catsel="${esc(v.id)}" title="设为当前启动版本">${on?"当前":"选择"}</span>`:""}
+      <span class="cat-dl" data-catdl="${esc(v.id)}" title="下载 / 重装 / 换加载器">${busy?"安装中":(v.installed?"重装":"下载")}</span>
     </div>`;
   }).join("") : '<div class="meta" style="padding:8px 2px">没有匹配的版本。</div>';
-  /* 「＋加载器」按钮：独立于行的选择逻辑，避免已安装版本被锁死而无法再下载别的加载器 */
-  box.querySelectorAll("[data-addld]").forEach(el=>{
+  /* 「下载」按钮：所有版本（含已安装）都可反复打开加载器弹窗 → 下载/重装/换 Fabric/Forge 等变体 */
+  box.querySelectorAll("[data-catdl]").forEach(el=>{
     el.onclick = (ev)=>{
       ev.stopPropagation();
-      const id = el.getAttribute("data-addld");
-      if(NEX_INSTALLING){ toast(`正在安装 ${NEX_INSTALLING}，请等待完成`); return; }
-      openLoaderDialog(id);   /* 同一 MC 版本可反复打开，装 Fabric/Forge 等多个变体 */
+      const id = el.getAttribute("data-catdl");
+      if(NEX_INSTALLING && NEX_INSTALLING!==id){ toast(`正在安装 ${NEX_INSTALLING}，请等待完成`); return; }
+      openLoaderDialog(id);
     };
   });
+  /* 「选择」按钮：仅已安装版本，设为当前启动版本；局部高亮，不整表重绘 → 无闪卡 */
+  box.querySelectorAll("[data-catsel]").forEach(el=>{
+    el.onclick = (ev)=>{
+      ev.stopPropagation();
+      const id = el.getAttribute("data-catsel");
+      NEX_STATE.selected = id;
+      if(NEX_APP) nexPost({cmd:"action", action:"select-version", id});
+      box.querySelectorAll("[data-catsel]").forEach(n=>{
+        const nid = n.getAttribute("data-catsel");
+        const yes = nid === id;
+        n.classList.toggle("active", yes);
+        n.textContent = yes ? "当前" : "选择";
+      });
+      toast(`已选择版本：${id}`);
+    };
+  });
+  /* 主体点击 = 下载（PCL2 行为） */
   box.querySelectorAll("[data-catver]").forEach(el=>{
     el.onclick = (ev)=>{
-      if(ev.target && ev.target.closest && ev.target.closest("[data-addld]")) return; /* 让 ＋加载器 按钮独占 */
+      if(ev.target && ev.target.closest && (ev.target.closest("[data-catsel]")||ev.target.closest("[data-catdl]"))) return;
       const id = el.getAttribute("data-catver");
       const v = (NEX_CATALOG||[]).find(x=>x.id===id);
       if(!v) return;
-      if(v.installed){
-        /* 只切「当前版本」高亮，不整表重绘 → 消除闪卡；后端 PushState 会同步一次状态 */
-        NEX_STATE.selected = id;
-        if(NEX_APP) nexPost({cmd:"action", action:"select-version", id});
-        box.querySelectorAll("[data-catver] .now").forEach(n=>{
-          const row = n.closest("[data-catver]");
-          const yes = row && row.getAttribute("data-catver")===id;
-          n.style.background = yes?"":"transparent";
-          n.style.color = yes?"":"var(--muted)";
-          if(n.textContent==="当前版本"||n.textContent==="选择") n.textContent = yes?"当前版本":"选择";
-        });
-        toast(`已选择版本：${id}`);
-      }else{
-        if(NEX_INSTALLING){ toast(`正在安装 ${NEX_INSTALLING}，请等待完成`); return; }
-        openLoaderDialog(id);   /* PCL 行为：先选模组加载器，再开始下载 */
-      }
+      if(NEX_INSTALLING && NEX_INSTALLING!==id){ toast(`正在安装 ${NEX_INSTALLING}，请等待完成`); return; }
+      openLoaderDialog(id);   /* PCL2 行为：点版本 → 选加载器 → 下载 */
     };
   });
   const more = document.getElementById("catMore");
@@ -2628,10 +2638,11 @@ function onLoaderInfo(m){
 }
 function onInstallStart(id){ NEX_INSTALLING = id; closeLoaderDialog(); renderCatalog(); }
 function onInstallProgress(m){
+  const pct = Math.round((m.pct||0)*100);
   const bar = document.getElementById("dlbar-" + (CSS.escape ? CSS.escape(m.id) : m.id));
-  if(bar) bar.style.width = Math.round((m.pct||0)*100) + "%";
-  const item = document.querySelector('[data-catver="'+(CSS.escape ? CSS.escape(m.id) : m.id)+'"] .now');
-  if(item) item.textContent = Math.round((m.pct||0)*100) + "%";
+  if(bar) bar.style.width = pct + "%";
+  const btn = document.querySelector('[data-catver="'+(CSS.escape ? CSS.escape(m.id) : m.id)+'"] [data-catdl]');
+  if(btn) btn.textContent = pct + "%";
 }
 function onInstallDone(id){
   NEX_INSTALLING = null;
@@ -3150,8 +3161,36 @@ if(NEX_APP){
         if (v[sw.dataset.setting] != null) sw.classList.toggle("on", !!v[sw.dataset.setting]);
       });
     } catch (e) { }
+    refreshGameDir();
     checkUpdate(false);
   }
+
+  /* ---------------- 游戏目录（自动选最佳硬盘 / 自定义） ---------------- */
+  async function refreshGameDir() {
+    try {
+      const r = await nexTool("gamedir-info", {});
+      const lbl = document.getElementById("gdLbl");
+      const reset = document.getElementById("btnGdReset");
+      if (lbl) lbl.textContent = "当前 " + (r.current || "—") + (r.isCustom ? "（自定义）" : "（自动选择剩余空间最多的硬盘）");
+      if (reset) reset.style.display = r.isCustom ? "" : "none";
+    } catch (e) { }
+  }
+  const gdPick = document.getElementById("btnGdPick");
+  if (gdPick) gdPick.onclick = async () => {
+    try {
+      const r = await nexTool("gamedir-pick", {});
+      toast(r._msg || "游戏目录已设置，重启启动器后生效");
+      refreshGameDir();
+    } catch (e) { toast(String(e.message || e)); }
+  };
+  const gdReset = document.getElementById("btnGdReset");
+  if (gdReset) gdReset.onclick = async () => {
+    try {
+      const r = await nexTool("gamedir-reset", {});
+      toast(r._msg || "已恢复自动选择，重启启动器后生效");
+      refreshGameDir();
+    } catch (e) { toast(String(e.message || e)); }
+  };
 
   /* ---------------- 版本检测 / 更新提醒 ---------------- */
   async function checkUpdate(manual) {
