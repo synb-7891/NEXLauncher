@@ -475,7 +475,8 @@ function initViewer(){
   mViewer.controls.enablePan = false;
   mViewer.controls.minDistance = 25;
   mViewer.controls.maxDistance = 90;
-  mViewer.fov = 46;
+  mViewer.fov = 50;
+  try { mViewer.zoom = 0.72; } catch(e){}
   setAnim('walk');
 }
 window.addEventListener('resize', function(){
