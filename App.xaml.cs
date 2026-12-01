@@ -54,6 +54,18 @@ public partial class App : Application
 
         base.OnStartup(e);
 
+        // 启动时补装上次退出时没装上的更新包（例如上次是强制结束进程，
+        // 没走 OnExit）：拉起安装脚本后立刻退出，让脚本在进程消失后覆盖并自动重开。
+        try
+        {
+            if (!UpdateService.IsApplyingUpdate && UpdateService.TryApplyPending(restart: true))
+            {
+                Shutdown();
+                return;
+            }
+        }
+        catch { }
+
         var splash = new SplashWindow();
         MainWindow = splash;
         splash.Show();
